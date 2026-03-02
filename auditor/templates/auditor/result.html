@@ -1,0 +1,348 @@
+{% extends 'auditor/base.html' %}
+{% load auditor_extras %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto p-6 md:p-10 animate-fade-in motion-reduce:animate-none">
+
+    <!-- Sticky Action Bar (P0) -->
+    <div
+        class="sticky top-0 z-50 bg-space-950/80 backdrop-blur-md border-b border-space-800 py-3 mb-6 flex items-center justify-between -mx-6 px-6 md:-mx-10 md:px-10">
+        <div class="text-sm font-bold text-gray-200">
+            AetherScan Report
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="{% url 'auditor:index' %}"
+                class="px-3 py-1.5 bg-space-800 hover:bg-space-700 text-gray-300 text-xs font-bold rounded-lg transition-colors border border-space-700">
+                <i class="bi bi-arrow-left mr-1"></i> New Scan
+            </a>
+            <button id="btn-copy-summary"
+                class="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-lg transition-colors shadow-lg shadow-blue-500/20">
+                <i class="bi bi-clipboard mr-1"></i> Copy Summary
+            </button>
+        </div>
+    </div>
+
+    <!-- P2: Guest / Save Messaging -->
+    {% if saved_to_history %}
+    <div
+        class="mb-6 bg-blue-500/10 border border-blue-500/20 text-blue-400 text-sm px-4 py-3 rounded-xl flex items-center gap-3 animate-fade-in-up">
+        <i class="bi bi-cloud-check-fill text-lg"></i>
+        <span>Report securely saved to your <a href="{% url 'auditor:history' %}"
+                class="font-bold underline hover:text-blue-300">Audit History</a>.</span>
+    </div>
+    {% else %}
+    <div
+        class="mb-6 bg-amber-500/10 border border-amber-500/20 text-amber-400 text-sm px-4 py-3 rounded-xl flex items-center justify-between gap-3 animate-fade-in-up">
+        <div class="flex items-center gap-3">
+            <i class="bi bi-info-circle-fill text-lg"></i>
+            <span>Guest sessions do not save detailed reports. Sign up to keep full audit history.</span>
+        </div>
+        <a href="{% url 'auditor:signup' %}"
+            class="px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 font-bold rounded-lg border border-amber-500/30 transition-colors">Create
+            Free Account</a>
+    </div>
+    {% endif %}
+
+    <!-- User Request Header -->
+    <div class="flex items-start gap-4 mb-8">
+        <div
+            class="w-10 h-10 rounded-full bg-space-800 border border-space-600 flex items-center justify-center text-gray-300 font-bold shadow-lg">
+            {{ user.username|first|upper|default:"U" }}
+        </div>
+        <div class="flex-1 bg-space-900/50 rounded-2xl p-4 border border-space-800 rounded-tl-none">
+            <p class="text-xs text-blue-400 font-bold uppercase tracking-wider mb-1">Audit Target</p>
+            <div class="flex items-center gap-2">
+                <i class="bi bi-file-earmark-code text-gray-400"></i>
+                <span class="text-white font-medium">{{ file_name|strip_placeholders }}</span>
+                <!-- prettier-ignore -->
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Scan Result -->
+    <div class="flex items-start gap-4">
+        <div
+            class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold shadow-lg shadow-blue-500/20 z-10">
+            <i class="bi bi-robot"></i>
+        </div>
+
+        <div class="flex-1 min-w-0">
+            <!-- Summary Dashboard -->
+            <div class="bg-space-900/80 backdrop-blur-md border border-space-700 rounded-2xl p-6 mb-6 shadow-xl w-full">
+                <h3 class="text-sm font-bold text-gray-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <i class="bi bi-activity"></i> Scan Summary
+                </h3>
+
+                {% if result.executive_summary %}
+                <!-- P0: Executive Summary -->
+                <p id="executive-summary-text"
+                    class="text-gray-300 text-sm mb-6 leading-relaxed bg-space-800/30 p-3 rounded-xl border border-space-700/50">
+                    <i class="bi bi-quote text-blue-500 opacity-50 mr-1"></i>
+                    {{ result.executive_summary|strip_placeholders }}
+                </p>
+                {% endif %}
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Risk Level -->
+                    <div
+                        class="bg-red-500/10 border border-red-500/20 rounded-xl p-4 flex flex-col items-center justify-center">
+                        <span class="text-red-400 text-xs font-bold uppercase mb-1">Risk Level</span>
+                        <span class="text-2xl font-bold text-white">{{ result.risk_level }}</span>
+                    </div>
+
+                    <!-- Issue Count -->
+                    <div
+                        class="bg-amber-500/10 border border-amber-500/20 rounded-xl p-4 flex flex-col items-center justify-center">
+                        <span class="text-amber-400 text-xs font-bold uppercase mb-1">Vulnerabilities</span>
+                        <span class="text-2xl font-bold text-white">{{ result.findings|length }}</span>
+                    </div>
+
+                    <!-- Health Score -->
+                    <div
+                        class="bg-emerald-500/10 border border-emerald-500/20 rounded-xl p-4 flex flex-col items-center justify-center">
+                        <span class="text-emerald-400 text-xs font-bold uppercase mb-1">Security Score</span>
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-2xl font-bold text-white">{{ result.score }}</span>
+                            <span class="text-xs text-gray-400 font-medium">/ 100</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Smart Remediation Section (Top Level) -->
+            {% for finding in result.findings %}
+            {% if finding.has_ai_fix %}
+            <div class="mb-8 animate-fade-in-up motion-reduce:animate-none">
+                <h3 class="text-sm font-bold text-blue-400 uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <i class="bi bi-stars" aria-hidden="true"></i> Recommended Fix
+                </h3>
+
+                <div
+                    class="bg-gradient-to-r from-blue-900/40 to-indigo-900/40 border border-blue-500/30 p-6 rounded-2xl shadow-xl relative overflow-hidden transition-colors duration-300 group-hover:border-blue-500/50 motion-reduce:transition-none">
+                    <div class="absolute top-0 right-0 p-3 opacity-30">
+                        <i class="bi bi-robot text-6xl text-blue-500"></i>
+                    </div>
+
+                    <div class="relative z-10">
+                        <h4 class="text-lg font-bold text-white mb-2 flex items-center gap-3">
+                            <span
+                                class="bg-blue-500/20 text-blue-300 px-3 py-1 rounded-lg text-xs border border-blue-500/30 uppercase tracking-wider">
+                                {{ finding.type|strip_placeholders }}
+                            </span>
+                            <span>AI Security Insight</span>
+                        </h4>
+
+                        <div
+                            class="prose prose-invert prose-sm max-w-none text-gray-300 leading-relaxed bg-space-950/30 p-4 rounded-xl border border-space-800/50">
+                            {{ finding.ai_remediation|strip_placeholders|markdown|safe }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+
+            <!-- P1: Consolidated Fix Plan -->
+            {% if fix_plan and fix_plan|length > 0 %}
+            <div class="bg-space-900 border border-space-800 rounded-2xl p-6 mb-8 shadow-lg">
+                <h3 class="text-sm font-bold text-gray-300 uppercase tracking-widest mb-4 flex items-center gap-2">
+                    <i class="bi bi-list-check" aria-hidden="true"></i> Recommended Fix Plan
+                </h3>
+                <div class="space-y-3">
+                    {% for step in fix_plan %}
+                    <div
+                        class="flex items-center justify-between p-3 bg-space-950/30 border border-space-800 rounded-xl">
+                        <div class="flex items-center gap-3">
+                            <span
+                                class="flex-shrink-0 w-6 h-6 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center text-xs font-bold">{{ step.index }}</span>
+                            <span class="text-sm font-bold text-gray-200">{{ step.type }}</span>
+                            {% if step.count > 1 %}
+                            <span
+                                class="text-[10px] text-gray-400 font-mono bg-space-800 px-1.5 py-0.5 rounded border border-space-700">{{ step.count }} occurrences</span>
+                            {% endif %}
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-[10px] uppercase font-bold text-gray-500 tracking-wider">Effort: <span
+                                    class="text-gray-300">{{ step.effort }}</span></span>
+                            <span
+                                class="px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wide border {% if step.severity == 'Critical' or step.severity == 'High' %}bg-red-500/10 text-red-400 border-red-500/20{% elif step.severity == 'Medium' %}bg-amber-500/10 text-amber-400 border-amber-500/20{% else %}bg-emerald-500/10 text-emerald-400 border-emerald-500/20{% endif %}">
+                                {{ step.severity }}
+                            </span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Detailed Findings -->
+            <div class="space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pl-1">
+                    <h3 class="text-xs font-bold text-gray-400 uppercase tracking-widest">Detailed Findings</h3>
+
+                    <!-- P1: Finding Filters -->
+                    <div class="flex items-center gap-2">
+                        <i class="bi bi-funnel text-gray-500 text-sm"></i>
+                        <select id="filter-severity"
+                            class="bg-space-900 border border-space-700 text-gray-300 text-xs rounded-lg px-3 py-1.5 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                            <option value="all">All Severities</option>
+                            <option value="critical">Critical</option>
+                            <option value="high">High</option>
+                            <option value="medium">Medium</option>
+                            <option value="low">Low</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="findings-container" class="space-y-6 mt-4">
+                    {% if result.findings %}
+                    {% for finding in result.findings %}
+                    <div data-severity="{{ finding.severity|default:'High'|lower }}"
+                        class="finding-card group bg-space-900/40 border border-space-800 hover:border-red-500/30 rounded-xl overflow-hidden transition-all duration-300 motion-reduce:transition-none">
+
+                        <!-- Header / Summary Line -->
+                        <div
+                            class="w-full text-left p-4 border-b border-space-800 bg-space-900/60 flex justify-between items-center px-5">
+                            <div class="flex items-center gap-4">
+                                <div
+                                    class="w-8 h-8 rounded-lg bg-red-500/20 flex items-center justify-center text-red-500">
+                                    <i class="bi bi-exclamation-triangle-fill"></i>
+                                </div>
+                                <div>
+                                    <!-- prettier-ignore -->
+                                    <h4 class="font-bold text-gray-100 text-sm">{{ finding.type|strip_placeholders|default:"Vulnerability
+                                        Detected" }}</h4>
+                                    <div class="flex items-center gap-2 mt-1">
+                                        <span
+                                            class="text-[10px] text-blue-300 bg-blue-900/30 px-2 py-0.5 rounded border border-blue-800/50 font-mono tracking-wide"
+                                            title="Detection Engine: {{ finding.category|strip_placeholders }}">{{ finding.category|strip_placeholders
+                                            }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <span
+                                    class="px-2 py-1 rounded-md bg-red-500/10 text-red-400 text-[10px] font-bold border border-red-500/20 uppercase tracking-wide">
+                                    {{ finding.severity|default:"High" }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Detailed Content -->
+                        <div id="finding-details-{{ finding.index }}">
+                            <div class="p-6 bg-space-950/30">
+                                <!-- Main Message & Explanation -->
+                                <div class="mb-6">
+                                    <h5
+                                        class="text-sm font-bold text-blue-400 uppercase tracking-widest mb-2 flex items-center gap-2">
+                                        <i class="bi bi-info-circle" aria-hidden="true"></i> Vulnerability #{{ finding.index }}
+                                    </h5>
+                                    <p
+                                        class="text-gray-300 text-sm leading-relaxed border-l-2 border-red-500 pl-4 py-1 mb-3">
+                                        {{ finding.message|strip_placeholders }}
+                                    </p>
+                                    <div
+                                        class="prose prose-invert prose-sm max-w-none text-gray-400 text-xs leading-relaxed bg-space-900/50 p-4 rounded-xl border border-space-800/50">
+                                        {{ finding.description|strip_placeholders|linebreaks }}
+                                    </div>
+                                </div>
+
+                                <!-- Side-by-Side Code Comparison -->
+                                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                    <!-- Vulnerable Code Column -->
+                                    <div>
+                                        <h5
+                                            class="text-xs font-bold text-red-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                            <i class="bi bi-bug"></i> Detected Vulnerable Code
+                                        </h5>
+                                        {% if finding.vulnerable_line_text %}
+                                        <div
+                                            class="mb-3 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2 text-xs">
+                                            <div class="text-red-300 font-semibold mb-1">Highlighted vulnerable line</div>
+                                            <code class="text-red-200 font-mono break-all">{{ finding.vulnerable_line_text|strip_placeholders }}</code>
+                                        </div>
+                                        {% endif %}
+                                        <div
+                                            class="bg-space-900/50 p-4 rounded-xl border border-red-500/30 overflow-x-auto relative h-full group/code">
+                                            <!-- Copy Button -->
+                                            <button type="button"
+                                                class="absolute top-2 right-2 bg-space-800 hover:bg-space-700 text-gray-400 p-1.5 rounded opacity-0 group-hover/code:opacity-100 transition-opacity btn-copy-code"
+                                                title="Copy code">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
+                                            {% if finding.line and finding.line != 'N/A' %}
+                                            <span
+                                                class="absolute top-2 right-10 text-[10px] text-gray-400 font-mono bg-space-900 px-2 py-1 rounded border border-space-800">Line:
+                                                {{ finding.line }}</span>
+                                            {% endif %}
+                                            {% if finding.code_snippet and finding.code_snippet != 'N/A' %}
+                                            <pre
+                                                class="mt-6"><code class="text-sm text-red-300 font-mono snippet-content">{{ finding.code_snippet|strip_placeholders }}</code></pre>
+                                            {% else %}
+                                            <p class="text-sm text-gray-400 italic mt-4">No specific code snippet
+                                                available
+                                                or identifiable for this finding.</p>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+
+                                    <!-- Remediation Column -->
+                                    <div class="relative h-full group/remedy">
+                                        <h5
+                                            class="text-xs font-bold text-emerald-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                            <i class="bi bi-tools"></i> Recommended Fix
+                                        </h5>
+                                        {% if finding.fix_line_text %}
+                                        <div
+                                            class="mb-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg px-3 py-2 text-xs">
+                                            <div class="text-emerald-300 font-semibold mb-1">Highlighted fix line</div>
+                                            <code class="text-emerald-200 font-mono break-all">{{ finding.fix_line_text|strip_placeholders }}</code>
+                                        </div>
+                                        {% endif %}
+                                        <div
+                                            class="prose prose-invert prose-sm max-w-none text-gray-400 text-xs bg-space-900/50 p-4 rounded-xl border border-emerald-500/30 overflow-x-auto h-full code-remedy-content">
+                                            <!-- Copy Button -->
+                                            <button type="button"
+                                                class="absolute top-10 right-2 bg-space-800 hover:bg-space-700 text-gray-400 p-1.5 rounded opacity-0 group-hover/remedy:opacity-100 transition-opacity z-10 btn-copy-remedy"
+                                                title="Copy fix logic">
+                                                <i class="bi bi-clipboard"></i>
+                                            </button>
+                                            {{ finding.remediation|strip_placeholders|markdown|safe }}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    {% else %}
+                    <div
+                        class="p-8 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl flex flex-col items-center justify-center text-center mt-6">
+                        <div
+                            class="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-full flex items-center justify-center text-3xl mb-4 shadow-lg shadow-emerald-500/20">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+                        <h4 class="text-xl font-bold text-emerald-400 mb-2">No Vulnerabilities Detected</h4>
+                        <p class="text-gray-400 text-sm max-w-md mx-auto mb-6">No issues were flagged by static, ML,
+                            or DL checks in this scan.</p>
+                        <div class="flex items-center justify-center gap-3">
+                            <a href="{% url 'auditor:index' %}"
+                                class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold rounded-xl transition-colors shadow-lg shadow-emerald-600/20">
+                                Scan Another File
+                            </a>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Analysis Details -->
+            <!-- prettier-ignore -->
+            <div class="mt-8 text-xs text-gray-400 font-mono">
+                Scores - Static: {{ result.details.static_score|floatformat:2 }} | ML: {{
+                result.details.ml_score|floatformat:2 }} | DL: {{ result.details.dl_score|floatformat:2 }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,144 @@
+{% load static %}
+{% load auditor_extras %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AetherScan</title>
+    <!-- Google Fonts -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <!-- Preconnect Google Fonts for Performance -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <!-- Tailwind CSS (Compiled) -->
+    <link rel="stylesheet" href="{% static 'auditor/css/tailwind.css' %}">
+</head>
+
+<body class="bg-space-950 text-gray-200 font-sans antialiased overflow-hidden">
+
+    <div class="flex h-screen overflow-hidden">
+        <!-- Overlay -->
+        <div id="sidebarOverlay" class="fixed inset-0 bg-black/50 z-40 hidden md:hidden glass transition-opacity"
+            aria-hidden="true"></div>
+
+        <!-- Sidebar -->
+        <aside id="sidebar" aria-expanded="false" aria-label="Main Navigation" tabindex="-1"
+            class="fixed inset-y-0 left-0 z-50 w-72 bg-space-900 border-r border-space-700 transform -translate-x-full md:relative md:translate-x-0 transition-transform duration-300 ease-in-out flex flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+            <!-- Brand -->
+            <a href="{% url 'auditor:index' %}"
+                class="px-6 py-6 border-b border-space-700/50 flex items-center gap-3 hover:bg-space-800 transition-colors group block cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500">
+                <div
+                    class="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center shadow-lg shadow-blue-500/20 group-hover:shadow-blue-500/40 transition-shadow">
+                    <i class="bi bi-shield-lock-fill text-white text-sm"></i>
+                </div>
+                <span class="text-lg font-bold tracking-tight text-white">Aether<span
+                        class="text-blue-500">Scan</span></span>
+            </a>
+
+            <div class="px-4 py-6 space-y-2">
+                <a href="{% url 'auditor:index' %}"
+                    class="flex items-center gap-3 px-4 py-3 bg-space-800 hover:bg-space-700 text-white rounded-xl border border-space-700 transition-all duration-200 group shadow-lg hover:shadow-blue-500/10">
+                    <i class="bi bi-plus-lg text-blue-400 group-hover:text-white transition-colors"></i>
+                    <span class="font-medium text-sm">New Security Audit</span>
+                </a>
+
+            </div>
+
+            <!-- History List -->
+            <div class="flex-1 overflow-y-auto px-4 py-2 space-y-1">
+                <div class="px-2 pb-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Recent Scans</div>
+
+                {% if user.is_authenticated and recent_audits %}
+                {% for audit in recent_audits %}
+                <a href="{% url 'auditor:report_detail' audit.id %}"
+                    class="flex items-center gap-3 px-3 py-2 text-sm text-gray-400 rounded-lg hover:bg-space-800 hover:text-white transition-colors group truncate">
+                    <i class="bi bi-file-earmark-code text-gray-600 group-hover:text-blue-400 transition-colors"></i>
+                    <span class="truncate">{{ audit.filename|strip_placeholders }}</span>
+                </a>
+                {% endfor %}
+                {% elif user.is_authenticated %}
+                <div
+                    class="px-3 py-4 text-center text-gray-600 text-xs border border-dashed border-space-700 rounded-lg">
+                    No scan history found.
+                </div>
+                {% else %}
+                <div
+                    class="px-3 py-4 text-center text-gray-600 text-xs border border-dashed border-space-700 rounded-lg bg-space-950/50">
+                    <a href="{% url 'auditor:login' %}" class="underline hover:text-blue-400">Login</a> to save history.
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- User Menu -->
+            <div class="p-4 border-t border-space-700 bg-space-900/50 backdrop-blur-sm">
+                {% if user.is_authenticated %}
+                <div class="flex items-center justify-between group">
+                    <div class="flex items-center gap-3">
+                        <div
+                            class="w-8 h-8 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 flex items-center justify-center text-white font-bold text-xs shadow-md">
+                            {{ user.username|first|upper }}
+                        </div>
+                        <div class="flex flex-col justify-center">
+                            <span class="text-sm font-medium text-white group-hover:text-blue-400 transition-colors">
+                                {{ user.username|strip_placeholders }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <form action="{% url 'auditor:logout' %}" method="post">
+                        {% csrf_token %}
+                        <button type="submit"
+                            class="p-2 text-gray-500 hover:text-white hover:bg-space-700 rounded-lg transition-colors"
+                            title="Logout">
+                            <i class="bi bi-box-arrow-right"></i>
+                        </button>
+                    </form>
+                </div>
+                {% else %}
+                <div class="grid grid-cols-2 gap-2">
+                    <a href="{% url 'auditor:login' %}"
+                        class="px-3 py-2 text-xs font-medium text-center text-white bg-space-800 hover:bg-space-700 rounded-lg border border-space-700 transition-all">Log
+                        in</a>
+                    <a href="{% url 'auditor:signup' %}"
+                        class="px-3 py-2 text-xs font-medium text-center text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-lg shadow-blue-600/20 transition-all">Sign
+                        up</a>
+                </div>
+                {% endif %}
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main
+            class="flex-1 flex flex-col relative w-full h-full overflow-hidden bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-space-900 via-space-950 to-space-950">
+
+            <!-- Mobile Toggle -->
+            <div class="md:hidden absolute top-4 left-4 z-40">
+                <button id="sidebarToggle" aria-controls="sidebar" aria-expanded="false"
+                    aria-label="Toggle Sidebar Navigation"
+                    class="p-2 bg-space-800 text-white rounded-lg shadow-lg border border-space-700 hover:bg-space-700 transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <i class="bi bi-list text-lg" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <!-- Content Area -->
+            <div class="flex-1 overflow-y-auto relative scroll-smooth h-full w-full">
+                {% block content %}
+                {% endblock %}
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Centralized JavaScript -->
+    <script src="{% static 'auditor/js/main.js' %}"></script>
+</body>
+
+</html>

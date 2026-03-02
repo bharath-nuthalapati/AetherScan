@@ -1,0 +1,142 @@
+{% extends 'auditor/base.html' %}
+
+{% block content %}
+<div class="min-h-full flex flex-col items-center justify-center p-4 md:p-8 animate-fade-in relative">
+
+    <!-- Hero Section -->
+    <div class="text-center max-w-2xl mx-auto mb-12 z-10">
+        <div
+            class="inline-flex items-center justify-center p-3 mb-6 bg-space-800/50 rounded-2xl border border-space-700 shadow-xl shadow-blue-900/10 backdrop-blur-sm motion-reduce:transition-none">
+            <span class="relative flex h-3 w-3 mr-3 motion-reduce:hidden">
+                <span
+                    class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75 motion-reduce:animate-none"></span>
+                <span class="relative inline-flex rounded-full h-3 w-3 bg-blue-500"></span>
+            </span>
+            <span class="text-xs font-medium text-blue-200 tracking-wide uppercase">AI-Powered Security Analysis</span>
+        </div>
+
+        <h1 class="text-4xl md:text-6xl font-bold text-white mb-6 tracking-tight leading-tight">
+            Detect Vulnerabilities <br />
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">Before They
+                Deploy</span>
+        </h1>
+
+        <p class="text-lg text-gray-400 mb-8 leading-relaxed max-w-lg mx-auto">
+            Secure your codebase with advanced pattern recognition and static analysis. Instant, privacy-focused, and
+            detailed.
+        </p>
+
+        <!-- Feature Badges -->
+        <div class="flex flex-wrap justify-center gap-3">
+            <div
+                class="px-4 py-2 bg-space-900/80 border border-space-700/50 rounded-full text-xs font-medium text-gray-300 flex items-center gap-2">
+                <i class="bi bi-lightning-charge-fill text-yellow-500"></i> Real-time
+            </div>
+            <div
+                class="px-4 py-2 bg-space-900/80 border border-space-700/50 rounded-full text-xs font-medium text-gray-300 flex items-center gap-2">
+                <i class="bi bi-shield-check-fill text-emerald-500"></i> Deep Analysis
+            </div>
+            <div
+                class="px-4 py-2 bg-space-900/80 border border-space-700/50 rounded-full text-xs font-medium text-gray-300 flex items-center gap-2">
+                <i class="bi bi-code-square text-purple-500"></i> Multi-language
+            </div>
+        </div>
+    </div>
+
+    <!-- Input Area -->
+    <div class="w-full max-w-3xl z-20">
+        <!-- Input Wrapper -->
+        <div
+            class="bg-space-900/60 backdrop-blur-xl border border-space-700 rounded-3xl shadow-2xl shadow-black/50 overflow-hidden transform transition-all duration-300 hover:border-space-600 ring-1 ring-white/5">
+
+            <!-- Semantic Tabs -->
+            <div role="tablist" class="flex border-b border-white/5 bg-black/20">
+                <button type="button" role="tab" id="tab-upload" aria-selected="true" aria-controls="content-upload"
+                    tabindex="0"
+                    class="flex-1 py-4 text-sm font-medium text-blue-400 border-b-2 border-blue-500 bg-white/5 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset">
+                    <i class="bi bi-cloud-arrow-up mr-2" aria-hidden="true"></i> Upload File
+                </button>
+                <button type="button" role="tab" id="tab-paste" aria-selected="false" aria-controls="content-paste"
+                    tabindex="-1"
+                    class="flex-1 py-4 text-sm font-medium text-gray-400 hover:text-gray-200 border-b-2 border-transparent transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset">
+                    <i class="bi bi-code-slash mr-2" aria-hidden="true"></i> Paste Code
+                </button>
+            </div>
+
+            <div class="p-2">
+                <!-- Upload Tab Content -->
+                <div id="content-upload" role="tabpanel" aria-labelledby="tab-upload"
+                    class="block p-4 focus:outline-none" tabindex="0">
+                    <form method="post" enctype="multipart/form-data" class="flex items-center gap-4 prevent-double">
+                        {% csrf_token %}
+                        <label for="source_code" class="flex-shrink-0 cursor-pointer group">
+                            <div
+                                class="w-12 h-12 rounded-xl bg-space-800 border border-space-600 flex items-center justify-center group-hover:bg-blue-600 group-hover:border-blue-500 transition-all duration-300">
+                                <i class="bi bi-paperclip text-xl text-gray-300 group-hover:text-white"
+                                    aria-hidden="true"></i>
+                            </div>
+                            <!-- Screen reader only label -->
+                            <span class="sr-only">Attach a source file</span>
+                        </label>
+                        <input type="file" id="source_code" name="source_code" class="hidden"
+                            accept=".py,.js,.java,.cpp,.c,.html,.sql,text/plain" required>
+
+                        <div class="flex-grow">
+                            <input type="text" id="file-name-display" readonly
+                                placeholder="Attach a file (py, js, java, c...) max 5MB"
+                                class="w-full bg-transparent border-none text-gray-300 placeholder-gray-500 focus:ring-0 text-sm cursor-pointer"
+                                onclick="document.getElementById('source_code').click()" aria-hidden="true">
+                        </div>
+
+                        <button type="submit" aria-label="Upload and analyze file"
+                            class="flex-shrink-0 w-10 h-10 rounded-lg bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center shadow-lg shadow-blue-900/20 transition-all transform active:scale-95 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-space-900 disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="bi bi-arrow-up text-lg" aria-hidden="true"></i>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Paste Tab Content -->
+                <div id="content-paste" role="tabpanel" aria-labelledby="tab-paste"
+                    class="hidden p-1 focus:outline-none" tabindex="0">
+                    <form method="post" class="relative group prevent-double">
+                        {% csrf_token %}
+                        <!-- Responsive Code Editor Area -->
+                        <div class="relative">
+                            <label for="pasted_code" class="sr-only">Paste your source code here</label>
+                            <textarea name="pasted_code" id="pasted_code" required
+                                class="w-full h-64 md:h-96 bg-space-950/50 text-gray-200 text-sm font-mono placeholder-gray-500 border border-space-800 rounded-xl focus:border-blue-500 focus:ring-1 focus:ring-blue-500/50 resize-y p-5 pb-16 transition-all shadow-inner leading-relaxed"
+                                placeholder="// Paste your source code here for analysis...&#10;def example():&#10;    print('Hello Secure World')"></textarea>
+
+                            <!-- Floating Action Bar -->
+                            <div class="absolute bottom-4 right-4 flex items-center gap-3">
+                                <button type="button" id="clear-paste-btn"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-medium text-gray-400 hover:text-white hover:bg-white/5 transition-all backdrop-blur-sm border border-transparent hover:border-white/10 focus:outline-none focus:ring-2 focus:ring-gray-400">
+                                    Clear
+                                </button>
+                                <button type="submit"
+                                    class="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold flex items-center shadow-lg shadow-blue-500/20 border border-blue-400/20 transition-all transform active:scale-95 backdrop-blur-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-2 focus:ring-offset-space-950 disabled:opacity-50 disabled:cursor-not-allowed">
+                                    <i class="bi bi-shield-check mr-2" aria-hidden="true"></i> Analyze Code
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footnote -->
+        <p class="text-center text-xs text-gray-400 mt-5 font-medium max-w-xl mx-auto">
+            <i class="bi bi-shield-lock mr-1" aria-hidden="true"></i> Data is processed securely in memory and not
+            permanently retained. Upload limit: 5MB.
+        </p>
+    </div>
+
+    <!-- Decorative Gradients (reduced motion respected) -->
+    <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none mix-blend-screen animate-pulse motion-reduce:animate-none motion-reduce:opacity-50"
+        aria-hidden="true">
+    </div>
+    <div class="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-600/10 rounded-full blur-3xl pointer-events-none mix-blend-screen animate-pulse motion-reduce:animate-none motion-reduce:opacity-50"
+        style="animation-delay: 1s;" aria-hidden="true"></div>
+
+</div>
+{% endblock %}
